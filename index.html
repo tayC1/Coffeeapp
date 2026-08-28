@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dial In</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1410">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dial In">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=Karla:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{
+    --bg: #1b1410;
+    --surface: #261c15;
+    --surface-2: #33261c;
+    --ink: #f3e9da;
+    --ink-dim: #c9b8a4;
+    --accent: #e6903f;
+    --accent-ink: #241407;
+    --line: rgba(243,233,218,0.14);
+    --success: #8fae7c;
+    --danger: #d97c5f;
+    --shadow: rgba(0,0,0,0.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg: #f3ebdc;
+      --surface: #fffaf1;
+      --surface-2: #ece0cc;
+      --ink: #2a1d12;
+      --ink-dim: #6b5a48;
+      --accent: #b8631a;
+      --accent-ink: #fff8ef;
+      --line: rgba(42,29,18,0.13);
+      --success: #4f7a3f;
+      --danger: #a8432a;
+      --shadow: rgba(42,29,18,0.14);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg: #f3ebdc;
+    --surface: #fffaf1;
+    --surface-2: #ece0cc;
+    --ink: #2a1d12;
+    --ink-dim: #6b5a48;
+    --accent: #b8631a;
+    --accent-ink: #fff8ef;
+    --line: rgba(42,29,18,0.13);
+    --success: #4f7a3f;
+    --danger: #a8432a;
+    --shadow: rgba(42,29,18,0.14);
+  }
+  :root[data-theme="dark"]{
+    --bg: #1b1410;
+    --surface: #261c15;
+    --surface-2: #33261c;
+    --ink: #f3e9da;
+    --ink-dim: #c9b8a4;
+    --accent: #e6903f;
+    --accent-ink: #241407;
+    --line: rgba(243,233,218,0.14);
+    --success: #8fae7c;
+    --danger: #d97c5f;
+    --shadow: rgba(0,0,0,0.35);
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{ height: 100%; }
+  body{
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Karla", ui-sans-serif, system-ui, sans-serif;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  h1,h2,h3, .display{
+    font-family: "Fraunces", ui-serif, Georgia, serif;
+    text-wrap: balance;
+  }
+  button{ font-family: inherit; }
+
+  #app{
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ---- top bar ---- */
+  .topbar{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 1.25rem 0.4rem;
+    flex: 0 0 auto;
+  }
+  .topbar button.brand{
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: none;
+    border: none;
+    color: var(--ink);
+    padding: 0.3rem 0.4rem;
+    margin-left: -0.4rem;
+    border-radius: 0.6rem;
+    cursor: pointer;
+  }
+  .topbar button.brand:active{ background: var(--surface-2); }
+  .brand svg{ width: 26px; height: 26px; flex: 0 0 auto; color: var(--accent); }
+  .brand span{
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-size: 1.25rem;
+    letter-spacing: 0.01em;
+  }
+
+  /* ---- progress rail ---- */
+  .rail{
+    display: flex;
+    padding: 0.5rem 1.25rem 1rem;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+  }
+  .rail-step{
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: default;
+    color: var(--ink-dim);
+  }
+  .rail-step.clickable{ cursor: pointer; }
+  .rail-bar{
+    height: 4px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .rail-bar i{
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.35s ease;
+  }
+  .rail-step.done .rail-bar i{ width: 100%; }
+  .rail-step.current .rail-bar i{ width: 55%; }
+  .rail-label{
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail-step.current .rail-label{ color: var(--accent); }
+  .rail-step.done .rail-label{ color: var(--ink); }
+
+  /* ---- stage / screens ---- */
+  main#stage{
+    flex: 1 1 auto;
+    position: relative;
+    padding: 0.5rem 1.25rem 1.5rem;
+    display: flex;
+  }
+  .screen{
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    animation: rise 0.32s ease both;
+  }
+  .screen.active{ display: flex; }
+  @keyframes rise{
+    from{ opacity: 0; transform: translateY(10px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .screen{ animation: none; }
+    .rail-bar i{ transition: none; }
+  }
+
+  .eyebrow{
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 0 0 0.35rem;
+  }
+  .screen h2{
+    font-size: clamp(1.5rem, 5vw, 1.9rem);
+    font-weight: 600;
+    margin: 0 0 0.3rem;
+  }
+  .screen .sub{
+    color: var(--ink-dim);
+    font-size: 0.98rem;
+    line-height: 1.5;
+    margin: 0 0 1.2rem;
+    max-width: 46ch;
+  }
+
+  /* ---- method grid ---- */
+  .method-grid{
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .method-tile{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    padding: 1.3rem 1.25rem;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1rem;
+    cursor: pointer;
+    color: var(--ink);
+    text-align: left;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+  }
+  .method-tile:active{ transform: scale(0.98); }
+  .method-tile svg{ width: 36px; height: 36px; flex: 0 0 auto; color: var(--ink-dim); }
+  .method-tile.selected{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    background: var(--surface-2);
+  }
+  .method-tile.selected svg{ color: var(--accent); }
+  .method-copy{ display: flex; flex-direction: column; gap: 0.2rem; }
+  .method-name{ font-family: "Fraunces", serif; font-weight: 600; font-size: 1.15rem; line-height: 1.2; }
+  .method-ratio{ font-size: 0.78rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .method-desc{ font-size: 0.85rem; color: var(--ink-dim); line-height: 1.4; margin-top: 0.1rem; }
+
+  /* ---- generic card ---- */
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    padding: 1.4rem 1.3rem;
+  }
+
+  /* ---- amount / stepper ---- */
+  .presets{
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 1.3rem;
+  }
+  .presets button{
+    flex: 1 1 0;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    padding: 0.7rem 0.4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: center;
+  }
+  .presets button.active{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .presets button.active .preset-label{ color: var(--accent); }
+  .preset-label{ font-weight: 700; font-size: 0.85rem; }
+  .preset-sub{ font-size: 0.7rem; color: var(--ink-dim); }
+  .stepper-row{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 0.4rem 0 0.2rem;
+  }
+  .stepper-btn{
+    width: 3rem; height: 3rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 1.5rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+    line-height: 1;
+  }
+  .stepper-btn:active{ background: var(--accent); color: var(--accent-ink); }
+  .amount-display{
+    flex: 1 1 auto;
+    text-align: center;
+    min-width: 0;
+  }
+  .amount-input{
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--ink);
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-size: clamp(2.6rem, 15vw, 3.6rem);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .amount-input::-webkit-outer-spin-button,
+  .amount-input::-webkit-inner-spin-button{ -webkit-appearance: none; margin: 0; }
+  .amount-input:focus{ outline: none; }
+  .amount-unit{ color: var(--ink-dim); font-size: 0.85rem; margin-top: -0.4rem; }
+  .amount-alt{ text-align: center; color: var(--ink-dim); font-size: 0.8rem; margin-top: 0.5rem; }
+
+  /* ---- hero number screens (weigh/water) ---- */
+  .hero-wrap{
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0 1.2rem;
+  }
+  .hero-num{
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-size: clamp(4rem, 24vw, 6.5rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-unit{
+    font-size: 1rem;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+  }
+  .hero-alt{ color: var(--ink-dim); font-size: 0.85rem; }
+
+  .vessel{
+    width: 74px;
+    height: 110px;
+    border: 3px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    margin-bottom: 0.6rem;
+  }
+  .vessel::before{
+    content: "";
+    position: absolute;
+    top: -3px; left: -6px; right: -6px;
+    height: 3px;
+    background: var(--line);
+  }
+  .vessel .fill{
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 0%;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 70%, black));
+    transition: height 0.5s ease;
+  }
+
+  .note-list{
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .note-list li{
+    display: flex;
+    gap: 0.6rem;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--ink-dim);
+  }
+  .note-list li b{ color: var(--ink); }
+  .note-dot{
+    flex: 0 0 auto;
+    width: 6px; height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    margin-top: 0.5rem;
+  }
+
+  /* ---- grind scale ---- */
+  .grind-label-big{
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    font-size: clamp(1.8rem, 8vw, 2.4rem);
+    text-align: center;
+  }
+  .grind-texture{ text-align: center; color: var(--ink-dim); font-size: 0.9rem; margin-top: 0.15rem; }
+  .grind-track{
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    margin: 2rem 0.5rem 0.6rem;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 55%, transparent), var(--surface-2));
+  }
+  .grind-marker{
+    position: absolute;
+    top: 50%;
+    width: 22px; height: 22px;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    transform: translate(-50%, -50%);
+    transition: left 0.4s ease;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .grind-ticks{
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0.5rem;
+    color: var(--ink-dim);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .grind-ticks span{ width: 14px; text-align: center; }
+
+  /* ---- brew timer ---- */
+  .timer-face{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0 1rem;
+  }
+  .timer-num{
+    font-family: "Fraunces", serif;
+    font-weight: 500;
+    font-size: clamp(3.4rem, 20vw, 5rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .timer-num.ringing{ color: var(--accent); }
+  .timer-label{ color: var(--ink-dim); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+  .timer-controls{ display: flex; gap: 0.7rem; margin-top: 0.4rem; }
+  .timer-btn{
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0.75rem 1.4rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .timer-btn.primary{ background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .timer-btn:active{ transform: scale(0.96); }
+
+  /* ---- done screen ---- */
+  .done-wrap{
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+  }
+  .done-wrap svg{ width: 54px; height: 54px; color: var(--success); margin-bottom: 0.3rem; }
+  .done-recap{
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    margin: 0.4rem 0 1.6rem;
+  }
+  .done-recap b{ color: var(--ink); }
+  .done-actions{ display: flex; flex-direction: column; gap: 0.7rem; width: 100%; max-width: 320px; }
+
+  /* ---- footer action bar ---- */
+  .actionbar{
+    flex: 0 0 auto;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.85rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .btn{
+    flex: 1 1 0;
+    border: none;
+    border-radius: 0.9rem;
+    padding: 1rem;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn-primary{ background: var(--accent); color: var(--accent-ink); flex: 1.6 1 0; }
+  .btn-primary:disabled{ opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost{ background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .btn:active:not(:disabled){ transform: scale(0.98); }
+</style>
+
+</head>
+<body>
+<div id="app" data-screen-index="0">
+  <div class="topbar">
+    <button class="brand" type="button" id="homeBtn" aria-label="Start over">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M10 20h22a2 2 0 0 1 2 2c0 8-5 14-13 14S8 30 8 22a2 2 0 0 1 2-2Z"/>
+        <path d="M34 22h3a4 4 0 0 1 0 8h-2.5"/>
+        <path d="M16 14c-1.5-2 1-3 0-6M23 14c-1.5-2 1-3 0-6"/>
+      </svg>
+      <span>Dial In</span>
+    </button>
+  </div>
+
+  <nav class="rail" id="rail"></nav>
+
+  <main id="stage">
+
+    <section class="screen" data-screen="method">
+      <p class="eyebrow">Step 1</p>
+      <h2>What kind of coffee?</h2>
+      <p class="sub">Pick a style — the ratio follows.</p>
+      <div class="method-grid" id="methodGrid"></div>
+    </section>
+
+    <section class="screen" data-screen="amount">
+      <p class="eyebrow">Step 2</p>
+      <h2>How much coffee?</h2>
+      <p class="sub" id="amountSub">Set your total water — the batch scales to it.</p>
+      <div class="card">
+        <div class="presets" id="presetRow">
+          <button type="button" data-amount="600"><span class="preset-label">A little</span><span class="preset-sub">2 cups · 600g</span></button>
+          <button type="button" data-amount="900"><span class="preset-label">Normal</span><span class="preset-sub">900g</span></button>
+          <button type="button" data-amount="1200"><span class="preset-label">A lot</span><span class="preset-sub">1200g</span></button>
+        </div>
+        <div class="stepper-row">
+          <button class="stepper-btn" id="waterMinus" aria-label="Less water">–</button>
+          <div class="amount-display">
+            <input class="amount-input" id="waterInput" type="number" inputmode="decimal">
+            <div class="amount-unit">g water</div>
+          </div>
+          <button class="stepper-btn" id="waterPlus" aria-label="More water">+</button>
+        </div>
+        <div class="amount-alt" id="waterAlt"></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="weigh">
+      <p class="eyebrow">Step 3 · <span id="weighMethodName"></span></p>
+      <h2>Weigh out your coffee</h2>
+      <p class="sub">Tare your scale, then add grounds until you hit this number.</p>
+      <div class="hero-wrap">
+        <div class="hero-num" id="coffeeGrams">0</div>
+        <div class="hero-unit">grams whole bean</div>
+        <div class="hero-alt" id="coffeeRatioNote"></div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="grind">
+      <p class="eyebrow">Step 4</p>
+      <h2>Grind it</h2>
+      <p class="sub">Set your grinder to match this texture.</p>
+      <div class="card">
+        <div class="grind-label-big" id="grindLabel"></div>
+        <div class="grind-texture" id="grindTexture"></div>
+        <div class="grind-track"><div class="grind-marker" id="grindMarker"></div></div>
+        <div class="grind-ticks">
+          <span>XF</span><span>F</span><span>MF</span><span>M</span><span>MC</span><span>C</span><span>XC</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="water">
+      <p class="eyebrow">Step 5</p>
+      <h2>Fill with water</h2>
+      <p class="sub" id="waterStepSub">Bring your water up to this amount.</p>
+      <div class="hero-wrap">
+        <div class="vessel"><div class="fill" id="vesselFill"></div></div>
+        <div class="hero-num" id="waterGrams">0</div>
+        <div class="hero-unit">grams water</div>
+        <div class="hero-alt" id="waterOz"></div>
+      </div>
+      <ul class="note-list" id="waterNotes"></ul>
+    </section>
+
+    <section class="screen" data-screen="brew">
+      <p class="eyebrow">Step 6 · <span id="brewMethodName"></span></p>
+      <h2>Brew</h2>
+      <ul class="note-list" id="brewNotes"></ul>
+      <div class="timer-face">
+        <div class="timer-label" id="timerLabel">Total brew time</div>
+        <div class="timer-num" id="timerNum">0:00</div>
+        <div class="timer-controls">
+          <button class="timer-btn primary" id="timerToggle">Start</button>
+          <button class="timer-btn" id="timerReset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="done">
+      <div class="done-wrap">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 25l8 8 14-16"/><circle cx="24" cy="24" r="20"/>
+        </svg>
+        <h2>Enjoy your coffee</h2>
+        <p class="done-recap" id="doneRecap"></p>
+        <div class="done-actions">
+          <button class="btn btn-primary" id="brewAgainSame">Same method, new batch</button>
+          <button class="btn btn-ghost" id="brewAgainNew">Start over</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="actionbar" id="actionbar">
+    <button class="btn btn-ghost" id="backBtn">Back</button>
+    <button class="btn btn-primary" id="nextBtn">Next</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var METHODS = [
+    {
+      id: "specialty", name: "Specialty Coffee", short: "49g : 900g",
+      desc: "Think Clarity, Clarks or other 'specialty' coffee",
+      ratio: 900 / 49, grindIndex: 2, grindLabel: "Medium-Fine", texture: "like fine beach sand",
+      water: {min:300, max:2000, step:50, def:900},
+      brewMode: "countdown", brewSeconds: 240,
+      waterTemp: "195–205°F (just off the boil)",
+      brewSteps: [
+        "Pour your water over the grounds slowly and evenly.",
+        "Let it fully drain or steep before serving.",
+        "Taste and adjust your next batch from here."
+      ],
+      icon: '<ellipse cx="24" cy="24" rx="13" ry="18" transform="rotate(25 24 24)"/><path d="M24 8v32" transform="rotate(25 24 24)"/>'
+    },
+    {
+      id: "generic", name: "Generic Coffee", short: "28g : 900g",
+      desc: "Think Starbies, Kirkland, or other 'generic' coffees.",
+      ratio: 900 / 28, grindIndex: 4, grindLabel: "Medium-Coarse", texture: "like coarse sand",
+      water: {min:300, max:2000, step:50, def:900},
+      brewMode: "countdown", brewSeconds: 300,
+      waterTemp: "195–205°F (just off the boil)",
+      brewSteps: [
+        "Add the water and grounds to your machine or brewer.",
+        "Start the brew and let it run its full cycle.",
+        "Serve once it's done."
+      ],
+      icon: '<rect x="10" y="14" width="20" height="18" rx="3"/><path d="M30 18h4a5 5 0 0 1 0 10h-4"/><path d="M10 14h20"/>'
+    }
+  ];
+
+  var STEPS = ["method","amount","weigh","grind","water","brew"];
+  var GRIND_LABELS = ["Extra Fine","Fine","Medium-Fine","Medium","Medium-Coarse","Coarse","Extra Coarse"];
+
+  var state = { methodId: null, water: null, stepIndex: 0 };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem("dialin_state") || "null");
+    if (saved && typeof saved === "object") {
+      if (METHODS.some(function(m){ return m.id === saved.methodId; })) state.methodId = saved.methodId;
+      if (typeof saved.water === "number") state.water = saved.water;
+    }
+  } catch(e){}
+
+  function saveState(){
+    try {
+      localStorage.setItem("dialin_state", JSON.stringify({
+        methodId: state.methodId, water: state.water
+      }));
+    } catch(e){}
+  }
+
+  function getMethod(){ return METHODS.filter(function(m){ return m.id === state.methodId; })[0]; }
+
+  function coffeeGrams(){
+    var m = getMethod();
+    if (!m || !state.water) return 0;
+    return Math.round((state.water / m.ratio) * 2) / 2;
+  }
+
+  function fmtTime(sec){
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  // ---------- render: method grid ----------
+  var methodGrid = document.getElementById("methodGrid");
+  METHODS.forEach(function(m){
+    var tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "method-tile";
+    tile.dataset.id = m.id;
+    tile.innerHTML =
+      '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' + m.icon + '</svg>' +
+      '<div class="method-copy"><div class="method-name">' + m.name + '</div><div class="method-ratio">' + m.short + '</div><div class="method-desc">' + m.desc + '</div></div>';
+    tile.addEventListener("click", function(){
+      state.methodId = m.id;
+      if (!state.water) state.water = m.water.def;
+      state.water = Math.min(m.water.max, Math.max(m.water.min, state.water));
+      renderMethodGrid();
+      updateNextEnabled();
+      saveState();
+    });
+    methodGrid.appendChild(tile);
+  });
+  function renderMethodGrid(){
+    Array.prototype.forEach.call(methodGrid.children, function(tile){
+      tile.classList.toggle("selected", tile.dataset.id === state.methodId);
+    });
+  }
+
+  // ---------- rail ----------
+  var railLabels = { method:"Coffee", amount:"Amount", weigh:"Weigh", grind:"Grind", water:"Water", brew:"Brew" };
+  var rail = document.getElementById("rail");
+  STEPS.forEach(function(id, i){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "rail-step";
+    btn.innerHTML = '<span class="rail-bar"><i></i></span><span class="rail-label">' + railLabels[id] + '</span>';
+    btn.addEventListener("click", function(){
+      if (i <= state.stepIndex) goToStep(i);
+    });
+    rail.appendChild(btn);
+  });
+  function renderRail(){
+    Array.prototype.forEach.call(rail.children, function(el, i){
+      el.classList.toggle("done", i < state.stepIndex);
+      el.classList.toggle("current", i === state.stepIndex);
+      el.classList.toggle("clickable", i <= state.stepIndex);
+    });
+  }
+
+  // ---------- amount screen ----------
+  var waterInput = document.getElementById("waterInput");
+  var waterAlt = document.getElementById("waterAlt");
+  var amountSub = document.getElementById("amountSub");
+  var presetRow = document.getElementById("presetRow");
+
+  function clampWater(v){
+    var m = getMethod();
+    if (!m) return v;
+    return Math.min(m.water.max, Math.max(m.water.min, v));
+  }
+  function renderAmount(){
+    var m = getMethod();
+    if (!m) return;
+    amountSub.textContent = "Set your total water for " + m.name.toLowerCase() + " — the batch scales to it.";
+    waterInput.value = state.water;
+    waterInput.step = m.water.step;
+    waterInput.min = m.water.min;
+    waterInput.max = m.water.max;
+    waterAlt.textContent = "about " + coffeeGrams() + "g coffee";
+    Array.prototype.forEach.call(presetRow.children, function(b){
+      b.classList.toggle("active", parseInt(b.dataset.amount, 10) === state.water);
+    });
+  }
+  Array.prototype.forEach.call(presetRow.children, function(b){
+    b.addEventListener("click", function(){
+      state.water = clampWater(parseInt(b.dataset.amount, 10));
+      renderAmount(); saveState();
+    });
+  });
+  document.getElementById("waterMinus").addEventListener("click", function(){
+    var m = getMethod(); if(!m) return;
+    state.water = clampWater(state.water - m.water.step);
+    renderAmount(); saveState();
+  });
+  document.getElementById("waterPlus").addEventListener("click", function(){
+    var m = getMethod(); if(!m) return;
+    state.water = clampWater(state.water + m.water.step);
+    renderAmount(); saveState();
+  });
+  waterInput.addEventListener("change", function(){
+    var v = parseFloat(waterInput.value);
+    if (isNaN(v)) v = getMethod().water.def;
+    state.water = clampWater(v);
+    renderAmount(); saveState();
+  });
+
+  // ---------- weigh screen ----------
+  function renderWeigh(){
+    var m = getMethod(); if(!m) return;
+    document.getElementById("weighMethodName").textContent = m.name;
+    document.getElementById("coffeeGrams").textContent = coffeeGrams();
+    document.getElementById("coffeeRatioNote").textContent =
+      "Ratio 1:" + Math.round(m.ratio * 10) / 10 + " · " + state.water + "g water";
+  }
+
+  // ---------- grind screen ----------
+  function renderGrind(){
+    var m = getMethod(); if(!m) return;
+    document.getElementById("grindLabel").textContent = m.grindLabel;
+    document.getElementById("grindTexture").textContent = "Texture: " + m.texture;
+    document.getElementById("grindMarker").style.left = (m.grindIndex / (GRIND_LABELS.length - 1) * 100) + "%";
+  }
+
+  // ---------- water screen ----------
+  function renderWater(){
+    var m = getMethod(); if(!m) return;
+    document.getElementById("waterStepSub").textContent = "Bring your kettle or carafe up to this amount.";
+    document.getElementById("waterGrams").textContent = state.water;
+    document.getElementById("waterOz").textContent = coffeeGrams() + "g coffee in this batch";
+    var pct = Math.min(1, state.water / 1500) * 100;
+    document.getElementById("vesselFill").style.height = pct + "%";
+    var notes = document.getElementById("waterNotes");
+    notes.innerHTML = "";
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="note-dot"></span><span><b>Water temp: </b>' + m.waterTemp + '</span>';
+    notes.appendChild(li);
+  }
+
+  // ---------- brew screen ----------
+  var timer = { running:false, elapsed:0, target:0, mode:"countdown", handle:null, rung:false };
+  var timerNum = document.getElementById("timerNum");
+  var timerToggle = document.getElementById("timerToggle");
+  var timerLabel = document.getElementById("timerLabel");
+
+  function renderBrew(){
+    var m = getMethod(); if(!m) return;
+    document.getElementById("brewMethodName").textContent = m.name;
+    var notes = document.getElementById("brewNotes");
+    notes.innerHTML = "";
+    m.brewSteps.forEach(function(step){
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="note-dot"></span><span>' + step + '</span>';
+      notes.appendChild(li);
+    });
+    resetTimer();
+  }
+
+  function resetTimer(){
+    var m = getMethod();
+    stopTicking();
+    timer.running = false;
+    timer.elapsed = 0;
+    timer.rung = false;
+    timer.mode = m ? m.brewMode : "countdown";
+    timer.target = m ? m.brewSeconds : 0;
+    timerLabel.textContent = timer.mode === "stopwatch" ? "Steep time (target 12–24 hr)" : "Total brew time";
+    timerToggle.textContent = "Start";
+    timerNum.classList.remove("ringing");
+    updateTimerDisplay();
+  }
+  function updateTimerDisplay(){
+    if (timer.mode === "countdown"){
+      timerNum.textContent = fmtTime(timer.target - timer.elapsed);
+    } else {
+      var h = Math.floor(timer.elapsed / 3600);
+      var m = Math.floor((timer.elapsed % 3600) / 60);
+      timerNum.textContent = h + "h " + (m < 10 ? "0" : "") + m + "m";
+    }
+  }
+  function beep(){
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.frequency.value = 880;
+      osc.connect(gain); gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      osc.start(); osc.stop(ctx.currentTime + 0.55);
+    } catch(e){}
+    if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+  }
+  function tick(){
+    timer.elapsed += 1;
+    if (timer.mode === "countdown" && timer.elapsed >= timer.target && !timer.rung){
+      timer.rung = true;
+      timer.elapsed = timer.target;
+      beep();
+      timerNum.classList.add("ringing");
+      timer.running = false;
+      timerToggle.textContent = "Start";
+      stopTicking();
+    }
+    updateTimerDisplay();
+  }
+  function startTicking(){ if (!timer.handle) timer.handle = setInterval(tick, 1000); }
+  function stopTicking(){ if (timer.handle){ clearInterval(timer.handle); timer.handle = null; } }
+  timerToggle.addEventListener("click", function(){
+    timer.running = !timer.running;
+    timerToggle.textContent = timer.running ? "Pause" : "Start";
+    if (timer.running){ timerNum.classList.remove("ringing"); timer.rung = false; startTicking(); }
+    else stopTicking();
+  });
+  document.getElementById("timerReset").addEventListener("click", resetTimer);
+
+  // ---------- done screen ----------
+  function renderDone(){
+    var m = getMethod(); if(!m) return;
+    document.getElementById("doneRecap").innerHTML =
+      '<b>' + m.name + '</b> · ' + coffeeGrams() + 'g coffee to ' + state.water + 'g water';
+  }
+
+  // ---------- navigation ----------
+  var screens = {};
+  document.querySelectorAll(".screen").forEach(function(s){ screens[s.dataset.screen] = s; });
+  var backBtn = document.getElementById("backBtn");
+  var nextBtn = document.getElementById("nextBtn");
+  var actionbar = document.getElementById("actionbar");
+
+  var renderers = { amount: renderAmount, weigh: renderWeigh, grind: renderGrind, water: renderWater, brew: renderBrew };
+
+  function updateNextEnabled(){
+    var id = STEPS[state.stepIndex];
+    nextBtn.disabled = (id === "method" && !state.methodId);
+  }
+
+  function showScreen(id){
+    Object.keys(screens).forEach(function(key){
+      screens[key].classList.toggle("active", key === id);
+    });
+  }
+
+  function render(){
+    var onDone = state.stepIndex >= STEPS.length;
+    if (onDone){
+      showScreen("done");
+      renderDone();
+      actionbar.style.display = "none";
+      rail.style.display = "none";
+      backBtn.style.visibility = "visible";
+    } else {
+      var id = STEPS[state.stepIndex];
+      showScreen(id);
+      if (renderers[id]) renderers[id]();
+      actionbar.style.display = "flex";
+      rail.style.display = "flex";
+      backBtn.style.visibility = state.stepIndex === 0 ? "hidden" : "visible";
+      nextBtn.textContent = id === "brew" ? "Finish" : "Next";
+      renderMethodGrid();
+      updateNextEnabled();
+    }
+    renderRail();
+  }
+
+  function goToStep(i){
+    state.stepIndex = Math.max(0, i);
+    render();
+  }
+
+  backBtn.addEventListener("click", function(){
+    if (state.stepIndex > 0) goToStep(state.stepIndex - 1);
+  });
+  nextBtn.addEventListener("click", function(){
+    if (nextBtn.disabled) return;
+    goToStep(state.stepIndex + 1);
+  });
+
+  document.getElementById("homeBtn").addEventListener("click", function(){
+    goToStep(0);
+  });
+  document.getElementById("brewAgainSame").addEventListener("click", function(){
+    goToStep(1);
+  });
+  document.getElementById("brewAgainNew").addEventListener("click", function(){
+    state.methodId = null;
+    renderMethodGrid();
+    goToStep(0);
+  });
+
+  if (!state.water && METHODS[0]) state.water = METHODS[0].water.def;
+  render();
+})();
+</script>
+</body>
+</html>
+
